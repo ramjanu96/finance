@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceFlow · clickable day range (1‑365)</title>
+    <!-- Font & basic styling -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(145deg, #f6f9fc 0%, #edf3f8 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .card {
+            max-width: 860px;
+            width: 100%;
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 40px;
+            box-shadow: 0 20px 40px -12px rgba(0,30,50,0.25), 0 8px 24px -8px rgba(0,35,60,0.15);
+            padding: 2.2rem 2.5rem;
+            border: 1px solid rgba(255,255,255,0.6);
+            transition: all 0.2s;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #0a2b3c;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 0.2rem;
+        }
+        h1 span {
+            background: #1e6f5c;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            margin-left: 0.75rem;
+        }
+        .sub {
+            color: #2f5e70;
+            font-weight: 500;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+            border-left: 4px solid #1e6f5c;
+            padding-left: 1rem;
+            background: #e3f0f0;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.4;
+        }
+        .rate-unit-toggle {
+            display: flex;
+            gap: 1rem;
+            background: #dae9ed;
+            padding: 0.4rem;
+            border-radius: 60px;
+            width: fit-content;
+            margin-bottom: 2rem;
+        }
+        .unit-option {
+            padding: 0.5rem 1.6rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #1b4b5e;
+            border: none;
+            background: transparent;
+        }
+        .unit-option.active {
+            background: white;
+            box-shadow: 0 6px 14px rgba(0,40,50,0.12);
+            color: #0c3b2b;
+        }
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem 2rem;
+            margin-bottom: 2.2rem;
+        }
+        .input-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .input-field label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1e4b5c;
+            letter-spacing: 0.01em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .input-field label i {
+            font-weight: 400;
+            color: #1e6f5c;
+        }
+        .rupee-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .rupee-symbol {
+            position: absolute;
+            left: 16px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #0f4c5c;
+            background: #eaf2f5;
+            padding: 0 4px;
+            border-radius: 8px 0 0 8px;
+        }
+        .rupee-box input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 2.8rem;
+            border: 2px solid #cbdde6;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            background: white;
+            transition: 0.15s;
+            color: #0a2b3c;
+        }
+        .rupee-box input:focus {
+            outline: none;
+            border-color: #1e6f5c;
+            box-shadow: 0 0 0 4px rgba(30,111,92,0.15);
+        }
+        .percent-suffix {
+            position: absolute;
+            right: 18px;
+            font-weight: 600;
+            color: #3a6f7e;
+            background: white;
+            padding-left: 6px;
+        }
+        /* slider row */
+        .period-panel {
+            background: #e5f0f3;
+            border-radius: 44px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2.5rem;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .period-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 0.5rem;
+        }
+        .period-header h3 {
+            font-weight: 600;
+            color: #194351;
+            font-size: 1.2rem;
+        }
+        .period-toggle {
+            display: flex;
+            gap: 0.5rem;
+            background: white;
+            padding: 0.2rem;
+            border-radius: 40px;
+        }
+        .period-btn {
+            border: none;
+            background: transparent;
+            padding: 0.5rem 1.8rem;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #325e6e;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 0.95rem;
+        }
+        .period-btn.active {
+            background: #1e6f5c;
+            color: white;
+            box-shadow: 0 6px 12px rgba(20,80,70,0.3);
+        }
+        .slider-block {
+            margin: 1.2rem 0 0.2rem;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        /* clickable label */
+        .slider-label {
+            min-width: 100px;
+            font-weight: 700;
+            color: #115a6b;
+            background: rgba(255,255,255,0.7);
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            text-align: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.15s;
+            border: 2px solid transparent;
+        }
+        .slider-label:hover {
+            background: white;
+            border-color: #1e6f5c;
+        }
+        input[type=range] {
+            flex: 1;
+            height: 8px;
+            background: linear-gradient(90deg, #1e6f5c 0%, #40a0a0 100%);
+            border-radius: 20px;
+            
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px;
+            height: 26px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px #0d473b;
+            border: 3px solid #1e6f5c;
+            cursor: pointer;
+            margin-top: -8px;
+        }
+        /* simple modal (hidden by default) */
+        .number-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 40px;
+            padding: 2rem;
+            box-shadow: 0 40px 60px -20px #0d3a48;
+            z-index: 1000;
+            border: 1px solid #c5dee8;
+            width: 280px;
+            text-align: center;
+        }
+        .popup-active {
+            display: block;
+        }
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(3px);
+            z-index: 999;
+        }
+        .overlay-active {
+            display: block;
+        }
+        .popup-input {
+            width: 100%;
+            padding: 1rem;
+            font-size: 2rem;
+            text-align: center;
+            border: 3px solid #cbe0e6;
+            border-radius: 40px;
+            margin: 1rem 0;
+            font-weight: 700;
+            color: #1e6f5c;
+        }
+        .popup-buttons {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+        }
+        .popup-btn {
+            border: none;
+            background: #e0f0f5;
+            padding: 0.8rem 1.8rem;
+            border-radius: 60px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+        }
+        .popup-btn.confirm {
+            background: #1e6f5c;
+            color: white;
+        }
+        .results-dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            justify-content: space-between;
+            background: white;
+            border-radius: 32px;
+            padding: 1.8rem 2rem;
+            box-shadow: 0 10px 28px -10px #b3cfda;
+        }
+        .result-item {
+            flex: 1 1 140px;
+        }
+        .result-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #557d89;
+            letter-spacing: 0.3px;
+        }
+        .result-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0b353f;
+            line-height: 1.2;
+        }
+        .result-value small {
+            font-weight: 500;
+            font-size: 1rem;
+            color: #3a747b;
+            margin-left: 4px;
+        }
+        .rupee-indian {
+            font-size: 1.6rem;
+            margin-right: 2px;
+        }
+        .footnote {
+            margin-top: 1.5rem;
+            color: #4b6f7c;
+            font-size: 0.85rem;
+            display: flex;
+            gap: 1rem;
+            border-top: 1px dashed #b3d0da;
+            padding-top: 1.2rem;
+        }
+        .badge {
+            background: #cbe0e6;
+            padding: 0.3rem 1rem;
+            border-radius: 50px;
+        }
+        @media (max-width:640px) {
+            .card { padding: 1.5rem; }
+            .input-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>FIN platform</h1>
+        <div class="sub">⚡ click on "30 days" → type any number 1‑365 / 1‑48</div>
+
+        <!-- Principal & rate -->
+        <div class="input-grid">
+            <div class="input-field">
+                <label>💰 Principal (₹)</label>
+                <div class="rupee-box">
+                    <span class="rupee-symbol">₹</span>
+                    <input type="number" id="principal" min="0" value="50000" step="1000">
+                </div>
+            </div>
+            <div class="input-field">
+                <label>📈 Interest rate (% per annum)</label>
+                <div class="rupee-box">
+                    <input type="number" id="rate" min="0" value="12" step="0.1">
+                    <span class="percent-suffix">%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Period panel with clickable label -->
+        <div class="period-panel">
+            <div class="period-header">
+                <h3>⏳ Duration</h3>
+                <div class="period-toggle" id="periodToggle">
+                    <button class="period-btn active" data-period="days">📅 Days (1-365)</button>
+                    <button class="period-btn" data-period="months">📆 Months (1-48)</button>
+                </div>
+            </div>
+            <div class="slider-block">
+                <div class="slider-row">
+                    <span class="slider-label" id="sliderValue">30 days</span>
+                    <input type="range" id="periodSlider" min="1" max="365" value="30" step="1">
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 6px; color:#306571; font-weight:500; padding:0 6px;">
+                    <span id="minLabel">1</span>
+                    <span id="maxLabel">365</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-dashboard" id="results">
+            <div class="result-item">
+                <div class="result-label">📊 total interest</div>
+                <div class="result-value" id="interestVal">₹ 493</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">💰 maturity amount</div>
+                <div class="result-value" id="maturityVal">₹ 50,493</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">📉 flat EMI (₹)</div>
+                <div class="result-value" id="emiVal">₹ 0</div>
+            </div>
+        </div>
+
+        <div class="footnote">
+            <span class="badge">⚙️ interest = P × (rate%/100) × (days/365)</span>
+            <span class="badge">📅 click label → type 1‑365 / 1‑48</span>
+        </div>
+    </div>
+
+    <!-- Popup for number input -->
+    <div class="popup-overlay" id="popupOverlay"></div>
+    <div class="number-popup" id="numberPopup">
+        <h3 style="color:#0a2b3c; margin-bottom: 8px;">🔢 enter value</h3>
+        <p id="popupRangeHint" style="color:#3e6a78; margin-bottom: 12px;">1 – 365</p>
+        <input type="number" id="popupNumberInput" class="popup-input" value="30" min="1" max="365">
+        <div class="popup-buttons">
+            <button class="popup-btn" id="popupCancel">Cancel</button>
+            <button class="popup-btn confirm" id="popupConfirm">Set</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // DOM elements
+            const principalInput = document.getElementById('principal');
+            const rateInput = document.getElementById('rate');
+            const periodSlider = document.getElementById('periodSlider');
+            const sliderValueSpan = document.getElementById('sliderValue');
+            const minLabel = document.getElementById('minLabel');
+            const maxLabel = document.getElementById('maxLabel');
+            const interestVal = document.getElementById('interestVal');
+            const maturityVal = document.getElementById('maturityVal');
+            const emiVal = document.getElementById('emiVal');
+
+            // popup
+            const popupOverlay = document.getElementById('popupOverlay');
+            const numberPopup = document.getElementById('numberPopup');
+            const popupNumberInput = document.getElementById('popupNumberInput');
+            const popupRangeHint = document.getElementById('popupRangeHint');
+            const popupCancel = document.getElementById('popupCancel');
+            const popupConfirm = document.getElementById('popupConfirm');
+
+            // toggles
+            const periodBtns = document.querySelectorAll('.period-btn');
+            let periodType = 'days'; // 'days' or 'months'
+
+            // ---- helper functions ----
+            function formatINR(amount) {
+                let num = Math.round(amount);
+                if (isNaN(num)) num = 0;
+                let numStr = num.toString();
+                let lastThree = numStr.slice(-3);
+                let otherDigits = numStr.slice(0, -3);
+                if (otherDigits !== '') lastThree = ',' + lastThree;
+                let remainder = otherDigits.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+                return '₹ ' + remainder + lastThree;
+            }
+
+            function getNumericInputs() {
+                let p = parseFloat(principalInput.value);
+                let r = parseFloat(rateInput.value);
+                if (isNaN(p) || p < 0) p = 0;
+                if (isNaN(r) || r < 0) r = 0;
+                return { p, r };
+            }
+
+            // main update with corrected interest calculation
+            function updateAll() {
+                const { p, r } = getNumericInputs();
+                let sliderVal = parseInt(periodSlider.value, 10);
+                if (isNaN(sliderVal)) sliderVal = 1;
+
+                // CORRECTED: Calculate time in years based on period type
+                let timeInYears = 0;
+                
+                if (periodType === 'days') {
+                    // Convert days to years (assuming 365 days per year)
+                    timeInYears = sliderVal / 365;
+                } else {
+                    // Convert months to years (assuming 12 months per year)
+                    timeInYears = sliderVal / 12;
+                }
+
+                // Calculate simple interest: P × (r/100) × time_in_years
+                const interest = p * (r / 100) * timeInYears;
+                const maturity = p + interest;
+
+                // EMI calculation (simplified flat rate method)
+                let emi = 0;
+                if (periodType === 'months' && sliderVal >= 1) {
+                    emi = maturity / sliderVal;
+                } else if (periodType === 'days' && sliderVal >= 30) {
+                    const months = Math.floor(sliderVal / 30);
+                    if (months >= 1) emi = maturity / months;
+                }
+
+                interestVal.innerText = formatINR(interest);
+                maturityVal.innerText = formatINR(maturity);
+                emiVal.innerText = formatINR(emi || 0);
+
+                // slider label
+                if (periodType === 'days') {
+                    sliderValueSpan.innerText = sliderVal + (sliderVal === 1 ? ' day' : ' days');
+                } else {
+                    sliderValueSpan.innerText = sliderVal + (sliderVal === 1 ? ' month' : ' months');
+                }
+            }
+
+            // set slider range based on period
+            function setSliderRange() {
+                if (periodType === 'days') {
+                    periodSlider.min = 1;
+                    periodSlider.max = 365;
+                    periodSlider.value = Math.min(periodSlider.value, 365);
+                    minLabel.innerText = '1';
+                    maxLabel.innerText = '365';
+                } else {
+                    periodSlider.min = 1;
+                    periodSlider.max = 48;
+                    periodSlider.value = Math.min(periodSlider.value, 48);
+                    minLabel.innerText = '1';
+                    maxLabel.innerText = '48';
+                }
+                if (parseInt(periodSlider.value) < 1) periodSlider.value = 1;
+                updateAll();
+            }
+
+            // show popup with current range
+            function showPopup() {
+                let minVal = parseInt(periodSlider.min);
+                let maxVal = parseInt(periodSlider.max);
+                popupNumberInput.min = minVal;
+                popupNumberInput.max = maxVal;
+                popupNumberInput.value = periodSlider.value;
+                popupRangeHint.innerText = minVal + ' – ' + maxVal;
+                popupOverlay.classList.add('overlay-active');
+                numberPopup.classList.add('popup-active');
+                popupNumberInput.focus();
+            }
+
+            function hidePopup() {
+                popupOverlay.classList.remove('overlay-active');
+                numberPopup.classList.remove('popup-active');
+            }
+
+            // ---- event listeners ----
+            principalInput.addEventListener('input', updateAll);
+            rateInput.addEventListener('input', updateAll);
+            periodSlider.addEventListener('input', updateAll);
+
+            // period toggle
+            periodBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    periodBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    periodType = btn.dataset.period;
+                    setSliderRange();
+                });
+            });
+
+            // CLICK on slider label -> open popup
+            sliderValueSpan.addEventListener('click', showPopup);
+
+            // popup cancel
+            popupCancel.addEventListener('click', hidePopup);
+            popupOverlay.addEventListener('click', hidePopup);
+
+            // popup confirm
+            popupConfirm.addEventListener('click', () => {
+                let newVal = parseInt(popupNumberInput.value);
+                let minVal = parseInt(periodSlider.min);
+                let maxVal = parseInt(periodSlider.max);
+                if (isNaN(newVal)) newVal = minVal;
+                newVal = Math.min(maxVal, Math.max(minVal, newVal));
+                periodSlider.value = newVal;
+                updateAll();
+                hidePopup();
+            });
+
+            // allow enter key in popup
+            popupNumberInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    popupConfirm.click();
+                }
+            });
+
+            // initial
+            setSliderRange();
+            window.addEventListener('load', updateAll);
+        })();
+    </script>
+</body>
+</html>
